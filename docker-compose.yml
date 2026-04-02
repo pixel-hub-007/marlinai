@@ -1,0 +1,68 @@
+# Development Docker Compose Configuration
+# For production, use: docker-compose -f docker-compose.prod.yml up
+
+version: '3.8'
+
+services:
+  # Backend API (Development mode with hot reload)
+  backend:
+    build:
+      context: ./backend
+      target: base
+    container_name: marlin-backend
+    restart: unless-stopped
+    ports:
+      - "8001:8001"
+    environment:
+      - MONGO_URL=${MONGO_URL}
+      - DB_NAME=marlin_db
+      - GOOGLE_GEMINI_API_KEY=${GOOGLE_GEMINI_API_KEY}
+      - EMERGENT_LLM_KEY=${EMERGENT_LLM_KEY}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-marlin-dev-secret-change-in-production}
+      - CORS_ORIGINS=*
+    volumes:
+      - ./backend:/app
+      - backend-cache:/app/__pycache__
+    networks:
+      - marlin-network
+    healthcheck:
+      test: ["CMD", "python", "-c", "import requests; requests.get('http://localhost:8001/api/', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    command: uvicorn server:app --host 0.0.0.0 --port 8001 --reload
+
+  # Frontend (Development mode with hot reload)
+  frontend:
+    build:
+      context: ./frontend
+      target: development
+    container_name: marlin-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - REACT_APP_BACKEND_URL=http://localhost:8001
+      - CHOKIDAR_USEPOLLING=true
+      - WATCHPACK_POLLING=true
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - frontend-cache:/app/.cache
+    depends_on:
+      - backend
+    networks:
+      - marlin-network
+    stdin_open: true
+    tty: true
+
+volumes:
+  backend-cache:
+    driver: local
+  frontend-cache:
+    driver: local
+
+networks:
+  marlin-network:
+    driver: bridge

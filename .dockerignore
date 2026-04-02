@@ -1,0 +1,82 @@
+# Node modules
+node_modules
+npm-debug.log
+yarn-debug.log
+yarn-error.log
+
+# Python
+__pycache__
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Environment Variables
+# IMPORTANT: For Emergent platform deployment, .env files are included
+# For production Docker deployments outside Emergent:
+#   - Use docker-compose environment section or Kubernetes secrets
+#   - Uncomment the .env lines below to exclude from image
+#   - Never commit .env files to git (they're in .gitignore)
+# .env
+# .env.local  
+# .env.*.local
+.venv
+venv/
+ENV/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Git
+.git
+.gitignore
+.gitattributes
+
+# Testing
+.coverage
+.pytest_cache/
+coverage/
+htmlcov/
+.tox/
+
+# Logs
+*.log
+logs/
+
+# Database
+*.sqlite
+*.db
+
+# Documentation
+*.md
+README*
+LICENSE
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# OS
+Thumbs.db
+.DS_Store
