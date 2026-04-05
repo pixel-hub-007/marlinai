@@ -5,6 +5,27 @@ version: '3.8'
 
 services:
 
+  # ── MongoDB ───────────────────────────────────────────────────────
+  mongodb:
+    image: mongo:7
+    container_name: marlin-mongodb
+    restart: always
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - marlin-net
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/marlin_db --quiet
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
   # ── FastAPI Backend ───────────────────────────────────────────────
   backend:
     build:
@@ -12,15 +33,18 @@ services:
     container_name: marlin-backend
     restart: always
     expose:
-      - "8000"   # Only accessible inside Docker network (nginx proxies it)
+      - "8000"
     environment:
-      - MONGO_URL=${MONGO_URL}
+      - MONGO_URL=mongodb://mongodb:27017
       - DB_NAME=marlin_db
       - GOOGLE_GEMINI_API_KEY=${GOOGLE_GEMINI_API_KEY}
       - OPENAI_API_KEY=${OPENAI_API_KEY}
       - JWT_SECRET_KEY=${JWT_SECRET_KEY}
       - GEMINI_MODEL=${GEMINI_MODEL:-gemini-2.5-flash}
       - MAX_CONCURRENT_LLM_REQUESTS=${MAX_CONCURRENT_LLM_REQUESTS:-5}
+    depends_on:
+      mongodb:
+        condition: service_healthy
     networks:
       - marlin-net
     healthcheck:
@@ -43,7 +67,7 @@ services:
     container_name: marlin-frontend
     restart: always
     expose:
-      - "80"     # Only accessible inside Docker network (nginx proxies it)
+      - "80"
     depends_on:
       - backend
     networks:
@@ -54,18 +78,15 @@ services:
         max-size: "10m"
         max-file: "3"
 
-  # ── Nginx (public entrypoint, SSL, reverse proxy) ─────────────────
+  # ── Nginx (public entrypoint + reverse proxy) ─────────────────────
   nginx:
     image: nginx:alpine
     container_name: marlin-nginx
     restart: always
     ports:
       - "80:80"
-      - "443:443"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
-      - ./nginx/certbot/conf:/etc/letsencrypt:ro
-      - ./nginx/certbot/www:/var/www/certbot:ro
     depends_on:
       - backend
       - frontend
@@ -77,20 +98,9 @@ services:
         max-size: "10m"
         max-file: "3"
 
-  # ── Certbot (auto-renews SSL every 12 hours) ──────────────────────
-  certbot:
-    image: certbot/certbot
-    container_name: marlin-certbot
-    restart: unless-stopped
-    volumes:
-      - ./nginx/certbot/conf:/etc/letsencrypt
-      - ./nginx/certbot/www:/var/www/certbot
-    entrypoint: "/bin/sh -c 'trap exit TERM; while :; do certbot renew --quiet; sleep 12h & wait $${!}; done'"
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "5m"
-        max-file: "2"
+volumes:
+  mongo-data:
+    driver: local
 
 networks:
   marlin-net:
