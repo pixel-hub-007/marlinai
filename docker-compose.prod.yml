@@ -15,7 +15,7 @@ services:
     networks:
       - marlin-net
     healthcheck:
-      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/marlin_db --quiet
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')", "--quiet"]
       interval: 10s
       timeout: 5s
       retries: 5
