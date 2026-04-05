@@ -5,6 +5,7 @@ import { AuthProvider } from './context/AuthContext';
 import Home from './pages/Home';
 import ModeSelection from './components/ModeSelection';
 import ChatInterface from './components/ChatInterface';
+import VoiceAssistant from './components/VoiceAssistant';
 import AuthPage from './components/AuthPage';
 
 function App() {
@@ -19,6 +20,8 @@ function App() {
             <Route path="/mode-select" element={<ModeSelection />} />
             <Route path="/maritime-chat" element={<ChatInterface mode="maritime" />} />
             <Route path="/friendly-chat" element={<ChatInterface mode="friendly" />} />
+            <Route path="/maritime-voice" element={<VoiceAssistant mode="maritime" />} />
+            <Route path="/friendly-voice" element={<VoiceAssistant mode="friendly" />} />
           </Routes>
         </BrowserRouter>
       </div>
